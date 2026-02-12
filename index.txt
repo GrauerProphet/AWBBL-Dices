@@ -1,0 +1,77 @@
+<!doctype html><html lang=de><head><meta charset=utf-8><meta name=viewport content="width=device-width,initial-scale=1">
+<title>AWBBL – Würfel & Münze</title>
+<style>
+body{font-family:system-ui,Arial;display:grid;place-items:center;min-height:100vh;margin:0;background:#111;color:#eee}
+.card{background:#1b1b1b;border:1px solid #2a2a2a;border-radius:16px;padding:24px;width:min(520px,92vw);text-align:center}
+select,button{padding:10px 12px;border-radius:10px;border:1px solid #333;background:#222;color:#eee;cursor:pointer}
+button:hover{background:#333}
+#visuals{display:flex;gap:20px;justify-content:center;align-items:center;margin:20px 0;min-height:170px;flex-wrap:wrap}
+img{width:150px;height:150px;object-fit:contain;filter:drop-shadow(0 10px 20px rgba(0,0,0,.6));transform-style:preserve-3d}
+.spin-coin{animation:coin 1.2s ease-in-out}@keyframes coin{to{transform:rotateY(1440deg)}}
+.spin-dice{animation:dice .9s ease-in-out}@keyframes dice{0%{transform:rotateX(0) rotateY(0)}50%{transform:rotateX(360deg) rotateY(180deg)}100%{transform:rotateX(720deg) rotateY(360deg)}}
+#out{margin-top:10px;font-size:18px}
+</style></head><body>
+<div class=card>
+<h2>AWBBL – Würfel & Münze</h2>
+<select id=mode>
+  <option value="coin">Münzwurf</option>
+  <option value="d6_1">Ein W6</option>
+  <option value="d6_2">Zwei W6</option>
+  <option value="bb_1">Ein Blockwürfel</option>
+  <option value="bb_2">Zwei Blockwürfel</option>
+  <option value="bb_3">Drei Blockwürfel</option>
+  <option value="w8">W8</option>
+  <option value="w16">W16</option>
+</select>
+<br><br><button id=roll>Werfen</button>
+<div id=visuals></div><div id=out>Bereit.</div>
+</div>
+
+<script>
+const $=id=>document.getElementById(id),vis=$("visuals"),out=$("out"),btn=$("roll"),mode=$("mode");
+const COIN=[{name:"Gold",img:"gold.png"},{name:"Blut",img:"blut.png"}];
+const D6=["d6_1.png","d6_2.png","d6_3.png","d6_4.png","d6_5.png","d6_6.png"];
+const BB=["bb_1.png","bb_2.png","bb_3.png","bb_4.png","bb_5.png","bb_6.png"];
+const WORDS=["1","2","3","4","5","6","7","8","9","10","11","12","13","14","15","16"];
+
+const rnd=max=>{const a=new Uint32Array(1);crypto.getRandomValues(a);return a[0]%max;}
+const addImg=src=>{const i=document.createElement("img");i.src=src;vis.appendChild(i);return i;}
+const setN=n=>{vis.innerHTML=""; for(let k=0;k<n;k++) addImg("d6_1.png");} // Platzhalter, wird beim Roll gesetzt
+
+function setup(){
+  out.textContent="Bereit."; vis.innerHTML="";
+  const m=mode.value;
+  if(m==="coin") addImg(COIN[0].img);
+  else if(m.startsWith("d6_")) for(let i=0;i<+m.split("_")[1];i++) addImg(D6[0]);
+  else if(m.startsWith("bb_")) for(let i=0;i<+m.split("_")[1];i++) addImg(BB[0]);
+}
+mode.onchange=setup;
+
+btn.onclick=()=>{
+  btn.disabled=true; out.textContent="Rollt…";
+  const m=mode.value, imgs=[...vis.querySelectorAll("img")];
+  imgs.forEach(i=>{i.classList.remove("spin-coin","spin-dice"); void i.offsetWidth;});
+  (m==="coin" ? [imgs[0]] : imgs).forEach(i=>i.classList.add(m==="coin"?"spin-coin":"spin-dice"));
+
+  setTimeout(()=>{
+    if(m==="coin"){
+      const r=rnd(2); imgs[0].src=COIN[r].img; out.textContent="Ergebnis: "+COIN[r].name;
+    } else if(m.startsWith("d6_")){
+      const n=+m.split("_")[1], res=[];
+      for(let i=0;i<n;i++){const r=rnd(6)+1; res.push(r); imgs[i].src=D6[r-1];}
+      out.textContent=(n===1?"Ergebnis: ":"Ergebnisse: ")+res.join(" - ")+(n===2?(" | Summe: "+(res[0]+res[1])):"");
+    } else if(m.startsWith("bb_")){
+      const n=+m.split("_")[1];
+      for(let i=0;i<n;i++){const r=rnd(6)+1; imgs[i].src=BB[r-1];}
+      out.textContent="Blockwürfel geworfen!";
+    } else if(m==="w8"){
+      out.textContent="Ergebnis: "+WORDS[rnd(8)];
+    } else if(m==="w16"){
+      out.textContent="Ergebnis: "+WORDS[rnd(16)];
+    }
+    btn.disabled=false;
+  },1000);
+};
+
+setup();
+</script></body></html>
